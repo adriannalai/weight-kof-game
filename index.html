@@ -503,6 +503,28 @@
   }
   .fighter.dizzy .char-stage { animation: dizzy .8s ease; }
   @keyframes dizzy { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg) scale(.96); } 50% { transform: rotate(7deg) scale(.96); } 75% { transform: rotate(-3deg); } }
+  .fighter.self-damage::after {
+    content: "✦ ✦ ✦";
+    position: absolute;
+    z-index: 7;
+    left: 50%;
+    top: 7%;
+    transform: translateX(-50%);
+    color: #ffd166;
+    font-size: clamp(24px, 3vw, 38px);
+    font-weight: 900;
+    letter-spacing: .16em;
+    white-space: nowrap;
+    text-shadow: 2px 0 0 var(--ink-950), -2px 0 0 var(--ink-950), 0 2px 0 var(--ink-950), 0 -2px 0 var(--ink-950), 0 0 16px rgba(255, 209, 102, .72);
+    pointer-events: none;
+    animation: selfDamageStars .9s ease both;
+  }
+  @keyframes selfDamageStars {
+    0% { opacity: 0; transform: translateX(-50%) translateY(10px) rotate(-8deg) scale(.7); }
+    25% { opacity: 1; }
+    55% { opacity: 1; transform: translateX(-50%) translateY(-4px) rotate(7deg) scale(1.08); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-18px) rotate(-4deg) scale(.92); }
+  }
   .fighter.healing .char-stage svg { filter: drop-shadow(0 0 0 transparent) brightness(1.12) saturate(1.08); }
 
   /* question panels */
@@ -653,6 +675,7 @@
   }
   .floater.dmg { color: #ff6b5e; }
   .floater.heal { color: #35c48d; }
+  .floater.self { color: #c084fc; }
   .floater.special { color: var(--p2); font-size: clamp(48px, 6vw, 68px); }
   .hit-particle {
     position: absolute;
@@ -861,7 +884,7 @@
     .rules { text-align: left; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .fighter .char-stage { animation: none; }
+    .fighter .char-stage, .fighter.dizzy .char-stage, .fighter.self-damage::after { animation: none; }
     .confetti-bit { display: none; }
     .start-btn, .char-card, .hp-opt, .opt, .panel, .win-btns button { transition-duration: .01ms; }
   }
@@ -1158,7 +1181,7 @@
   <button class="start-btn" id="startBtn"><svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>開始對戰</button>
 
   <div class="rules">
-    <b>玩法：</b>每局抽籤決定先手，雙方輪流答題；答對可出招，首次答錯有提示並可再答一次。<br>
+    <b>玩法：</b>每局抽籤決定先手，雙方輪流答題；答對可出招，首次答錯扣自己 10 血，並獲得提示重答一次。<br>
     連續答錯兩次，對手回復 10 點生命；連續答對 3 題可使出大招。先手擊倒對手時，對手有一次反擊機會，令雙方回合數相同。
   </div>
 </section>
@@ -1632,6 +1655,11 @@ const Sfx = {
     this.tone(1318, .26, "triangle", .18, .14); this.tone(1568, .20, "sine", .10, .20);
   },
   wrong() { this.tone(220, .20, "triangle", .13, 0, 164); this.tone(164, .28, "sine", .12, .11, 130); },
+  selfDamage() {
+    this.tone(118, .30, "sine", .34, 0, 52);
+    this.tone(82, .24, "square", .09, .015, 58);
+    this.noise(.20, .20, 0, "lowpass", 620, 130);
+  },
   whoosh(isSpecial) {
     this.noise(isSpecial ? .30 : .20, isSpecial ? .22 : .16, 0, "bandpass", 420, isSpecial ? 2400 : 1750);
     if (isSpecial) this.tone(392, .24, "sine", .07, 0, 784);
@@ -1743,12 +1771,23 @@ function buildDecks(previousUsed) {
     };
 
     // 優先使用上一局雙方都沒有見過的題目，令第二局盡量全面換題。
+    // 新題先分給較少「對手舊題」可替代的一方，避免小題庫被迫重用自己的舊題。
     const fresh = shuffle(ids.filter(id => !previous[0].has(id) && !previous[1].has(id)));
+    const onlyOtherCounts = [
+      ids.filter(id => !previous[0].has(id) && previous[1].has(id)).length,
+      ids.filter(id => previous[0].has(id) && !previous[1].has(id)).length,
+    ];
     while (fresh.length && (selected[0].length < quota || selected[1].length < quota)) {
       const remaining0 = quota - selected[0].length;
       const remaining1 = quota - selected[1].length;
+      const freshNeed0 = Math.max(0, quota - onlyOtherCounts[0] - selected[0].length);
+      const freshNeed1 = Math.max(0, quota - onlyOtherCounts[1] - selected[1].length);
       let playerIdx;
-      if (remaining0 > remaining1) playerIdx = 0;
+      if (remaining0 === 0) playerIdx = 1;
+      else if (remaining1 === 0) playerIdx = 0;
+      else if (freshNeed0 > freshNeed1) playerIdx = 0;
+      else if (freshNeed1 > freshNeed0) playerIdx = 1;
+      else if (remaining0 > remaining1) playerIdx = 0;
       else if (remaining1 > remaining0) playerIdx = 1;
       else playerIdx = Math.random() < .5 ? 0 : 1;
       take(playerIdx, fresh.splice(0, 1));
@@ -1914,7 +1953,7 @@ function startMatch(options) {
   $("hpName2").innerHTML = '<span class="player-dot p2" aria-hidden="true"></span>2 號 · ' + CHARACTERS[state.p2Char].name;
   [0, 1].forEach(i => {
     const fighter = $("fighter" + (i + 1));
-    fighter.classList.remove("attacking", "defending", "dizzy", "healing", "ko-fallen", "counter-chance", "streak-1", "streak-2", "special-aura");
+    fighter.classList.remove("attacking", "defending", "dizzy", "self-damage", "healing", "ko-fallen", "counter-chance", "streak-1", "streak-2", "special-aura");
     fighter.style.zIndex = "";
     fighter.querySelector(".fighter-motion").style.transform = "";
     $("charStage" + (i + 1)).classList.remove("hit-flash");
@@ -2116,14 +2155,41 @@ async function onAnswer(idx, btn) {
     btn.classList.add("eliminated");
     const meFighter = $("fighter" + (state.turn + 1));
     meFighter.classList.add("dizzy");
-    setTimeout(() => meFighter.classList.remove("dizzy"), 850);
-    Sfx.wrong();
+    if (state.attempts === 0) meFighter.classList.add("self-damage");
+    setTimeout(() => meFighter.classList.remove("dizzy", "self-damage"), 900);
     if (state.attempts === 0) {
       state.attempts = 1;
-      const hintEl = $("hint" + panelNum);
-      hintEl.textContent = "提示：" + state.current.hint + " 請再試一次。";
-      hintEl.classList.remove("hidden");
-      showBanner("請再試一次！", false);
+      const wasAlive = me.hp > 0;
+      me.streak = 0;
+      me.hp = Math.max(0, me.hp - 10);
+      updateHpBars(); updateStats(); updateStreakBadges();
+      const mr = meFighter.querySelector(".char-stage").getBoundingClientRect();
+      spawnDamageNumber(mr.left + mr.width / 2, mr.top + Math.max(64, mr.height * .30), "-" + 10, "self", 700);
+      shakeScreen({ shakePx: REDUCED_MOTION ? .8 : 2.5, shakeMs: 180 });
+      Sfx.selfDamage();
+
+      const selfKo = wasAlive && me.hp <= 0 && !state.counterChance;
+      if (selfKo) {
+        state.locked = true;
+        buttons.forEach(b => { b.disabled = true; });
+        me.streak = 0;
+        updateStats(); updateStreakBadges();
+        showBanner("答錯扣血，血量歸零！", true);
+        setTimeout(() => {
+          if (token !== state.fxToken) return;
+          endMatch({
+            winnerIdx: foe.idx,
+            draw: false,
+            reason: playerLabel(me.idx) + " 答錯一次，扣自己 " + 10 + " 血後血量歸零，因此由 " +
+              playerLabel(foe.idx) + " 勝出。",
+          }, token);
+        }, REDUCED_MOTION ? 450 : 900);
+      } else {
+        const hintEl = $("hint" + panelNum);
+        hintEl.textContent = "提示：" + state.current.hint + " 請再試一次。";
+        hintEl.classList.remove("hidden");
+        showBanner("答錯！扣自己 " + 10 + " 血，請再試一次！", false);
+      }
     } else {
       state.locked = true;
       buttons.forEach(b => { b.disabled = true; });
@@ -2135,6 +2201,7 @@ async function onAnswer(idx, btn) {
       const fr = foeFighter.querySelector(".char-stage").getBoundingClientRect();
       spawnDamageNumber(fr.left + fr.width / 2, fr.top + 24, "+10", "heal", 600);
       spawnHealParticles(fr.left + fr.width / 2, fr.top + fr.height * .55);
+      Sfx.wrong();
       Sfx.heal();
       showBanner("未命中！對手回復 10 點生命", false);
       setTimeout(() => {
