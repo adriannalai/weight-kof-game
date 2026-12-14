@@ -1031,12 +1031,98 @@
     #screenFlash { display: none; }
   }
 
+
+  /* ---------- fairness: starter draw + counter chance + draw result ---------- */
+  #starterOverlay {
+    position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
+    padding: 24px; background: rgba(13, 16, 25, .72); backdrop-filter: blur(3px);
+  }
+  #starterOverlay.hidden { display: none; }
+  .starter-card {
+    width: min(720px, 94vw); padding: clamp(20px, 4vw, 36px);
+    border: 4px solid var(--ink-950); border-radius: 28px;
+    background: linear-gradient(160deg, #fff8e8, #ffe9a8 55%, #ffd6e8);
+    color: var(--ink-text); text-align: center;
+    box-shadow: 0 10px 0 var(--shadow-hard), 0 0 0 6px rgba(255,209,102,.35), 0 24px 60px rgba(0,0,0,.38);
+  }
+  .starter-title { font-size: clamp(30px, 6vw, 52px); font-weight: 800; line-height: 1.15; }
+  .starter-status { min-height: 1.5em; margin-top: 8px; font-size: clamp(19px, 3.4vw, 28px); font-weight: 700; }
+  .starter-versus {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    gap: clamp(10px, 3vw, 28px); margin-top: 20px;
+  }
+  .starter-player {
+    padding: 12px 8px 10px; border: 3px solid rgba(32,34,49,.22); border-radius: 22px;
+    background: rgba(255,253,247,.78); opacity: .72; transform: scale(.96);
+    transition: opacity .18s var(--ease-out), transform .18s var(--ease-out), border-color .18s var(--ease-out), box-shadow .18s var(--ease-out);
+  }
+  .starter-player .starter-char { height: clamp(104px, 22vw, 164px); display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+  .starter-player .starter-char svg { height: 100%; width: auto; max-width: 100%; }
+  .starter-player.tinted .starter-char svg { filter: hue-rotate(118deg) saturate(.92); }
+  .starter-player .starter-name { margin-top: 4px; font-size: clamp(17px, 3vw, 24px); font-weight: 800; }
+  .starter-player.active { opacity: 1; transform: scale(1.035); border-color: var(--ink-950); box-shadow: 0 6px 0 var(--shadow-hard), 0 0 0 5px rgba(255,209,102,.55); }
+  .starter-player.chosen { opacity: 1; transform: scale(1.06) rotate(-1deg); border-color: var(--ink-950); background: #fffdf7; box-shadow: 0 8px 0 var(--shadow-hard), 0 0 0 7px rgba(46,213,115,.42), 0 0 34px rgba(255,209,102,.72); }
+  .starter-coin {
+    width: clamp(76px, 14vw, 112px); aspect-ratio: 1; display: grid; place-items: center;
+    border: 4px solid var(--ink-950); border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, #fff8e8, #ffd166 46%, #ff9f43 78%);
+    color: var(--ink-text); font-size: clamp(34px, 7vw, 54px); font-weight: 900;
+    box-shadow: 0 7px 0 var(--shadow-hard), inset 0 0 0 6px rgba(255,255,255,.38);
+  }
+  .starter-coin.flipping { animation: starterCoinFlip .92s cubic-bezier(.22,1,.36,1) both; }
+  @keyframes starterCoinFlip {
+    0% { transform: translateY(0) rotateY(0) scale(1); }
+    28% { transform: translateY(-34px) rotateY(540deg) scale(1.08); }
+    58% { transform: translateY(8px) rotateY(1080deg) scale(.96); }
+    100% { transform: translateY(0) rotateY(1440deg) scale(1); }
+  }
+  .fighter.counter-chance .char-stage { filter: drop-shadow(0 0 18px rgba(255,209,102,.95)) drop-shadow(0 0 34px rgba(255,107,157,.55)); }
+  .turn-text.counter { background: linear-gradient(90deg,#ffd166,#ff9f43,#ff8fab); color: var(--ink-text); border-color: var(--ink-950); }
+  .win-stage.draw { width: min(430px, 92vw); border-radius: 42px; gap: 8px; padding: 0 18px; }
+  .win-stage .draw-char { height: 196px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+  .win-stage .draw-char svg { height: 196px; width: auto; max-width: 100%; }
+  .win-stage .draw-char.tinted svg { filter: hue-rotate(118deg) saturate(.92); }
+  @media (max-width: 560px) {
+    .starter-versus { gap: 8px; }
+    .starter-player { padding-inline: 4px; }
+    .win-stage.draw { height: 190px; }
+    .win-stage .draw-char, .win-stage .draw-char svg { height: 168px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .starter-coin.flipping { animation: none; }
+    .starter-player { transition: none; }
+  }
+
+
+  /* Keep the fuller result explanation and both buttons visible on a classroom screen. */
+  #victoryScreen { padding: 18px 24px; }
+  .win-stage { width: 190px; height: 190px; }
+  .win-stage svg { height: 170px; }
+  .win-stage.draw { height: 190px; }
+  .win-stage .draw-char, .win-stage .draw-char svg { height: 170px; }
+  .ko-word { margin-top: 12px; font-size: clamp(64px, 11vw, 104px); }
+  .win-word { margin-top: 4px; font-size: clamp(32px, 6vw, 60px); }
+  .win-detail { margin-top: 12px; padding: 12px 20px; line-height: 1.55; }
+  .win-btns { margin-top: 20px; }
+
 </style>
 </head>
 <body>
 <div id="fxLayer"></div>
 <div id="screenFlash" aria-hidden="true"></div>
 <div id="banner"></div>
+<div id="starterOverlay" class="hidden" role="status" aria-live="polite">
+  <div class="starter-card">
+    <div class="starter-title">抽籤決定先手</div>
+    <div class="starter-status" id="starterStatus">正在抽籤…</div>
+    <div class="starter-versus">
+      <div class="starter-player" id="starterPlayer1"><div class="starter-char" id="starterChar1"></div><div class="starter-name" id="starterName1"></div></div>
+      <div class="starter-coin" id="starterCoin" aria-hidden="true">✦</div>
+      <div class="starter-player" id="starterPlayer2"><div class="starter-char" id="starterChar2"></div><div class="starter-name" id="starterName2"></div></div>
+    </div>
+  </div>
+</div>
+
 
 <!-- ============ START SCREEN ============ -->
 <section id="startScreen">
@@ -1050,18 +1136,18 @@
   <div class="pick-area">
     <div class="pick-box p1">
       <div class="pick-heading"><span class="player-dot p1" aria-hidden="true"></span><h2>1 號選手</h2></div>
-      <div class="pick-hint">請揀一個角色</div>
+      <div class="pick-hint">請選擇一個角色</div>
       <div class="char-row" id="p1Chars"></div>
     </div>
     <div class="pick-box p2">
       <div class="pick-heading"><span class="player-dot p2" aria-hidden="true"></span><h2>2 號選手</h2></div>
-      <div class="pick-hint">請揀一個角色</div>
+      <div class="pick-hint">請選擇一個角色</div>
       <div class="char-row" id="p2Chars"></div>
     </div>
   </div>
 
   <div class="hp-pick">
-    <h3><svg class="hp-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.7-10-9C.4 8.9 2.2 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.3 5c3.5 0 5.3 3.9 3.7 7-2.5 4.3-10 9-10 9z" transform="scale(.92) translate(1 0)"/></svg>血量設定（老師揀）</h3>
+    <h3><svg class="hp-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.7-10-9C.4 8.9 2.2 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.3 5c3.5 0 5.3 3.9 3.7 7-2.5 4.3-10 9-10 9z" transform="scale(.92) translate(1 0)"/></svg>血量設定（由老師選擇）</h3>
     <div class="hp-opts" id="hpOpts">
       <button class="hp-opt selected" data-hp="100" aria-pressed="true">100</button>
       <button class="hp-opt" data-hp="150" aria-pressed="false">150</button>
@@ -1072,8 +1158,8 @@
   <button class="start-btn" id="startBtn"><svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>開始對戰</button>
 
   <div class="rules">
-    <b>玩法：</b>輪流答題，答啱出招扣對方血；答錯第一次有提示，可以再答一次；<br>
-    答錯兩次，對手回血 +10；同一人連續答啱 3 題出大招，扣 40 血！先把對方血量打到 0 就勝出。
+    <b>玩法：</b>每局抽籤決定先手，雙方輪流答題；答對可出招，首次答錯有提示並可再答一次。<br>
+    連續答錯兩次，對手回復 10 點生命；連續答對 3 題可使出大招。先手擊倒對手時，對手有一次反擊機會，令雙方回合數相同。
   </div>
 </section>
 
@@ -1133,7 +1219,7 @@
   <div class="ambient-sparkles page-sparkles" aria-hidden="true"></div>
   <div class="top-controls victory-controls"><button class="music-btn" id="musicBtn3" aria-label="背景音樂" aria-pressed="false"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg><span class="music-label">音樂：關</span></button><button class="mute-btn" id="muteBtn3" aria-label="音效" aria-pressed="false"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6"/><path d="M18.5 6.5c2.4 3.2 2.4 7.8 0 11"/></svg><span class="mute-label">音效：開</span></button></div>
   <div class="win-stage" id="winStage" aria-hidden="true"></div>
-  <div class="ko-word">KO!</div>
+  <div class="ko-word" id="koWord">KO!</div>
   <div class="win-word" id="winWord">勝出！</div>
   <div class="win-detail" id="winDetail"></div>
   <div class="win-btns">
@@ -1442,7 +1528,7 @@ const CHARACTERS = [
     ` },
 ];
 
-/* ================= 題庫（25 題，三級，由淺入深） ================= */
+/* ================= 題庫（46 題，三級，由淺入深） ================= */
 const QUESTIONS = [
   // 第 1 級（易）
   { tier: 1, q: "文具盒約重 150（　　）。", opts: ["克", "公斤", "小時", "厘米"], ans: 0, hint: "文具盒輕定重？輕的東西用克。" },
@@ -1467,11 +1553,32 @@ const QUESTIONS = [
   { tier: 2, q: "儲錢豬重幾多？（磅秤）", opts: ["240 克", "2400 克", "2 公斤 40 克", "24 公斤"], ans: 1, hint: "2 公斤＝2000 克，再加 400 克。" },
   { tier: 2, q: "1 公斤 1 克 =（　　）克。", opts: ["101", "1001", "1100", "10001"], ans: 1, hint: "1 公斤＝1000 克，再加 1 克。" },
   { tier: 2, q: "一疊課本約重幾多？", opts: ["約 1 克", "約 1 公斤", "約 10 公斤", "約 100 公斤"], ans: 1, hint: "一本課本約 200 克，幾本加起來就約 1 公斤。" },
+  { tier: 2, q: "3 公斤 200 克 =（　　）克。", opts: ["3100", "3200", "30200", "320"], ans: 1, hint: "先把 3 公斤換算成克，再加上 200 克。" },
+  { tier: 2, q: "2 公斤 50 克 =（　　）克。", opts: ["250", "2050", "20050", "2500"], ans: 1, hint: "2 公斤是 2000 克，還要加上 50 克。" },
+  { tier: 2, q: "4500 克 =（　　）。", opts: ["4 公斤 5 克", "4 公斤 50 克", "4 公斤 500 克", "45 公斤"], ans: 2, hint: "每 1000 克是 1 公斤，先看看 4500 克裏面有幾個 1000 克。" },
+  { tier: 2, q: "6080 克 =（　　）。", opts: ["6 公斤 8 克", "6 公斤 80 克", "6 公斤 800 克", "60 公斤 80 克"], ans: 1, hint: "6000 克是 6 公斤，餘下的是多少克？" },
+  { tier: 2, q: "下列哪一項把重量由最輕排到最重？", opts: ["750 克、900 克、1 公斤 200 克、2 公斤", "900 克、750 克、1 公斤 200 克、2 公斤", "750 克、1 公斤 200 克、900 克、2 公斤", "2 公斤、1 公斤 200 克、900 克、750 克"], ans: 0, hint: "先把 1 公斤 200 克和 2 公斤換算成克，再比較。" },
+  { tier: 2, q: "下列哪一件物件最重？", opts: ["950 克的書", "1 公斤 200 克的書包", "2 公斤 50 克的西瓜", "1900 克的盒子"], ans: 2, hint: "把所有重量換算成克，數字最大的一件最重。" },
+  { tier: 2, q: "1 公斤 300 克 + 700 克 =（　　）。", opts: ["1 公斤 700 克", "2 公斤", "2 公斤 700 克", "8 公斤"], ans: 1, hint: "先計算 300 克加 700 克，看看是否剛好組成 1 公斤。" },
+  { tier: 2, q: "3 公斤 - 400 克 =（　　）。", opts: ["2 公斤 400 克", "2 公斤 600 克", "3 公斤 400 克", "260 克"], ans: 1, hint: "可以把 3 公斤看成 2 公斤加 1000 克，再減去 400 克。" },
+  { tier: 2, q: "兩袋米各重 750 克，合共重多少？", opts: ["1400 克", "1 公斤 500 克", "15 公斤", "750 克"], ans: 1, hint: "計算 750 克加 750 克，再把答案換算成公斤和克。" },
+  { tier: 2, q: "2 公斤 100 克比 1 公斤 600 克重多少？", opts: ["400 克", "500 克", "600 克", "1 公斤 500 克"], ans: 1, hint: "先把兩個重量都換算成克，再相減。" },
   // 第 3 級（難）
   { tier: 3, q: "7 公斤 469 克 =（　　）克。", opts: ["7469", "70469", "769", "74690"], ans: 0, hint: "7 公斤＝7000 克，再加 469 克。" },
   { tier: 3, q: "3 公斤 15 克 =（　　）克。", opts: ["315", "3015", "30015", "30150"], ans: 1, hint: "3 公斤＝3000 克，再加 15 克。" },
   { tier: 3, q: "15 公斤 4 克 =（　　）克。", opts: ["1504", "15004", "15400", "150040"], ans: 1, hint: "15 公斤＝15000 克，再加 4 克。" },
   { tier: 3, q: "送貨收費：首 500 克或以下免費；500 克之後，每 100 克收 20 元（不足 100 克，也當作 100 克計算）。書包重 750 克，送貨費是多少？", opts: ["20 元", "40 元", "60 元", "100 元"], ans: 2, hint: "先減去免費的 500 克，剩下 250 克；250 克＝2 個 100 克＋50 克當 100 克，即是 3 個 100 克；3 × 20 ＝ 60。" },
+  { tier: 3, q: "3 公斤 5 克 =（　　）克。", opts: ["305", "3005", "30050", "3500"], ans: 1, hint: "3 公斤是 3000 克，5 克要放在個位。" },
+  { tier: 3, q: "6 公斤 40 克 =（　　）克。", opts: ["640", "6040", "60040", "6400"], ans: 1, hint: "6 公斤是 6000 克，再加上 40 克。" },
+  { tier: 3, q: "10 公斤 9 克 =（　　）克。", opts: ["1009", "10009", "10090", "10900"], ans: 1, hint: "10 公斤是 10000 克，9 克要放在個位。" },
+  { tier: 3, q: "7050 克 =（　　）。", opts: ["7 公斤 5 克", "7 公斤 50 克", "7 公斤 500 克", "70 公斤 50 克"], ans: 1, hint: "7000 克是 7 公斤，餘下的是多少克？" },
+  { tier: 3, q: "12 公斤 300 克 - 4 公斤 800 克 =（　　）。", opts: ["7 公斤 500 克", "8 公斤 500 克", "7 公斤 700 克", "8 公斤 700 克"], ans: 0, hint: "先把兩個重量換算成克，再相減，最後換回公斤和克。" },
+  { tier: 3, q: "2 公斤 750 克 + 1 公斤 500 克 =（　　）。", opts: ["3 公斤 250 克", "4 公斤 250 克", "4 公斤 750 克", "3 公斤 750 克"], ans: 1, hint: "克的部分相加後超過 1000 克，要換算成 1 公斤再加進去。" },
+  { tier: 3, q: "5 袋糖各重 600 克，合共重多少？", opts: ["2 公斤", "3 公斤", "30 公斤", "5600 克"], ans: 1, hint: "先計算 600 克乘以 5，再換算成公斤。" },
+  { tier: 3, q: "4 箱書各重 1 公斤 250 克，合共重多少？", opts: ["4 公斤", "5 公斤", "5 公斤 250 克", "6 公斤"], ans: 1, hint: "可以分別計算公斤部分和克的部分；4 個 250 克剛好是 1 公斤。" },
+  { tier: 3, q: "書包重 2 公斤，一本書重 350 克。把書放進書包後，總重量是多少？如果上限是 3 公斤，還可以放多少克？", opts: ["2 公斤 350 克；還可以放 650 克", "2 公斤 350 克；還可以放 550 克", "2 公斤 650 克；還可以放 350 克", "3 公斤 350 克；還可以放 650 克"], ans: 0, hint: "先計算總重量，再用 3 公斤減去總重量。" },
+  { tier: 3, q: "包裹重 1 公斤 250 克，包裝盒重 750 克。寄送收費：首 1 公斤收 30 元，其後每 500 克收 10 元，不足 500 克也當作 500 克計算。寄送費是多少？", opts: ["30 元", "40 元", "50 元", "60 元"], ans: 2, hint: "先計算包裹和包裝盒的總重量，再看看超過首 1 公斤的部分有多少個 500 克。" },
+  { tier: 3, q: "三件物件分別重 850 克、1 公斤 200 克和 950 克，合共重多少？", opts: ["2 公斤 900 克", "3 公斤", "3 公斤 100 克", "2 公斤 100 克"], ans: 1, hint: "先把 1 公斤 200 克換算成克，再把三個重量相加。" },
 ];
 
 /* ================= 音效（Web Audio 合成） ================= */
@@ -1561,6 +1668,7 @@ const Sfx = {
   start() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, .20, "triangle", .16, i * .075)); },
   click() { this.tone(740, .07, "sine", .10, 0, 980); },
   pop() { this.tone(520, .10, "sine", .14, 0, 880); this.tone(1040, .08, "sine", .06, .035); },
+  coin() { [880, 1174, 880, 1318].forEach((f, i) => this.tone(f, .12, "triangle", .12, i * .09)); },
   toggleMusic() {
     this.ensure();
     if (!this.ctx) return false;
@@ -1600,8 +1708,12 @@ const state = {
   screen: "start",
   p1Char: 0, p2Char: 1, maxHp: 100,
   players: null, turn: 0, round: 1,
-  queue: [], current: null, attempts: 0, locked: false,
-  winner: null, fxToken: 0,
+  starter: null, lastStarter: null,
+  counterChance: false, counterPlayer: null, pendingWinner: null,
+  decks: [[], []], reserve: { 1: [], 2: [], 3: [] },
+  usedQuestions: [[], []], previousUsedQuestions: [[], []], lastQuestionId: null,
+  current: null, attempts: 0, locked: false,
+  winner: null, result: null, draw: false, fxToken: 0,
 };
 
 function shuffle(arr) {
@@ -1609,20 +1721,115 @@ function shuffle(arr) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-function buildQueue() {
-  const t1 = shuffle(QUESTIONS.filter(q => q.tier === 1));
-  const t2 = shuffle(QUESTIONS.filter(q => q.tier === 2));
-  const t3 = shuffle(QUESTIONS.filter(q => q.tier === 3));
-  return t1.concat(t2, t3);
+function buildDecks(previousUsed) {
+  const decks = [[], []];
+  const reserve = { 1: [], 2: [], 3: [] };
+  const previous = [new Set(previousUsed[0] || []), new Set(previousUsed[1] || [])];
+
+  [1, 2, 3].forEach(tier => {
+    const ids = QUESTIONS.map((q, id) => ({ q, id })).filter(item => item.q.tier === tier).map(item => item.id);
+    // 每名玩家先抽一組數量相若的題目；題庫足夠時，兩人的題目不會重疊。
+    // 題庫較小時（例如模板範例），每級只抽一半，令雙方仍可使用不同題目。
+    const quota = ids.length >= 2 ? Math.max(1, Math.min(4, Math.floor(ids.length / 2))) : ids.length;
+    const selected = [[], []];
+    const chosen = new Set();
+    const take = (playerIdx, pool) => {
+      while (selected[playerIdx].length < quota && pool.length) {
+        const id = pool.shift();
+        if (chosen.has(id)) continue;
+        chosen.add(id);
+        selected[playerIdx].push(id);
+      }
+    };
+
+    // 優先使用上一局雙方都沒有見過的題目，令第二局盡量全面換題。
+    const fresh = shuffle(ids.filter(id => !previous[0].has(id) && !previous[1].has(id)));
+    while (fresh.length && (selected[0].length < quota || selected[1].length < quota)) {
+      const remaining0 = quota - selected[0].length;
+      const remaining1 = quota - selected[1].length;
+      let playerIdx;
+      if (remaining0 > remaining1) playerIdx = 0;
+      else if (remaining1 > remaining0) playerIdx = 1;
+      else playerIdx = Math.random() < .5 ? 0 : 1;
+      take(playerIdx, fresh.splice(0, 1));
+    }
+
+    // 新題不足時，才使用對手上一局見過、但自己未見過的題目。
+    const onlyOtherFor0 = shuffle(ids.filter(id => !previous[0].has(id) && previous[1].has(id) && !chosen.has(id)));
+    const onlyOtherFor1 = shuffle(ids.filter(id => previous[0].has(id) && !previous[1].has(id) && !chosen.has(id)));
+    take(0, onlyOtherFor0);
+    take(1, onlyOtherFor1);
+
+    // 最後才重用自己上一局的題目；小題庫亦可自然運作。
+    [0, 1].forEach(playerIdx => {
+      const fallback = shuffle(ids.filter(id => !chosen.has(id)));
+      take(playerIdx, fallback);
+    });
+
+    decks[0].push(...shuffle(selected[0]));
+    decks[1].push(...shuffle(selected[1]));
+    reserve[tier] = shuffle(ids.filter(id => !chosen.has(id)));
+  });
+
+  return { decks, reserve };
 }
-function nextQuestion() {
-  if (state.queue.length === 0) state.queue = buildQueue();
-  const q = state.queue.shift();
-  // shuffle options, track correct index
-  const order = shuffle([0, 1, 2, 3]);
+
+function replenishDeck(playerIdx) {
+  const added = [];
+  // 牌組用完後，先使用本局雙方都未抽過的後備題目，並保持由淺入深。
+  [1, 2, 3].forEach(tier => {
+    const pool = state.reserve[tier].filter(id =>
+      !state.usedQuestions[0].includes(id) && !state.usedQuestions[1].includes(id));
+    const take = pool.slice(0, 4);
+    if (take.length) {
+      added.push(...shuffle(take));
+      state.reserve[tier] = state.reserve[tier].filter(id => !take.includes(id));
+    }
+  });
+  if (added.length) {
+    state.decks[playerIdx].push(...added);
+    return;
+  }
+
+  // 整個題庫都用完後才循環；盡量避開剛剛出現的題目。
+  [1, 2, 3].forEach(tier => {
+    let pool = state.usedQuestions[playerIdx].filter(id => QUESTIONS[id].tier === tier && id !== state.lastQuestionId);
+    if (!pool.length) pool = QUESTIONS.map((q, id) => id).filter(id => QUESTIONS[id].tier === tier && id !== state.lastQuestionId);
+    added.push(...shuffle(pool));
+  });
+  if (!added.length && QUESTIONS.length) added.push(Math.floor(Math.random() * QUESTIONS.length));
+  state.decks[playerIdx].push(...added);
+}
+
+function drawQuestion(playerIdx) {
+  if (!state.decks[playerIdx].length) replenishDeck(playerIdx);
+  let id = state.decks[playerIdx][0];
+
+  // 避免雙方連續兩回合遇到同一題；優先與同級的後續題目交換，保持難度次序。
+  if (id === state.lastQuestionId && state.decks[playerIdx].length > 1) {
+    const tier = QUESTIONS[id].tier;
+    let swapIdx = state.decks[playerIdx].findIndex((candidate, idx) => idx > 0 && candidate !== id && QUESTIONS[candidate].tier === tier);
+    if (swapIdx < 0) swapIdx = state.decks[playerIdx].findIndex((candidate, idx) => idx > 0 && candidate !== id);
+    if (swapIdx > 0) {
+      [state.decks[playerIdx][0], state.decks[playerIdx][swapIdx]] =
+        [state.decks[playerIdx][swapIdx], state.decks[playerIdx][0]];
+      id = state.decks[playerIdx][0];
+    }
+  }
+
+  state.decks[playerIdx].shift();
+  state.usedQuestions[playerIdx].push(id);
+  state.lastQuestionId = id;
+  const q = QUESTIONS[id];
+  // 每次出題都重新洗牌選項，並正確追蹤答案位置。
+  const order = shuffle(q.opts.map((_, idx) => idx));
   const opts = order.map(i => q.opts[i]);
   const ans = order.indexOf(q.ans);
-  return { tier: q.tier, q: q.q, opts, ans, hint: q.hint };
+  return { id, tier: q.tier, q: q.q, opts, ans, hint: q.hint };
+}
+
+function nextQuestion() {
+  return drawQuestion(state.turn);
 }
 
 const $ = id => document.getElementById(id);
@@ -1666,14 +1873,37 @@ $("startBtn").addEventListener("click", () => {
 });
 
 /* ================= 對戰 ================= */
-function startMatch() {
+function startMatch(options) {
+  options = options || {};
+  const rematch = !!options.rematch;
   state.fxToken++;
   state.players = [0, 1].map(i => ({
     idx: i, charIdx: i === 0 ? state.p1Char : state.p2Char,
     hp: state.maxHp, maxHp: state.maxHp, correct: 0, streak: 0,
   }));
-  state.queue = buildQueue();
-  state.turn = 0; state.round = 1; state.winner = null;
+  if (state.usedQuestions[0].length || state.usedQuestions[1].length) {
+    state.previousUsedQuestions = state.usedQuestions.map(ids => ids.slice());
+  }
+  const starter = rematch && state.lastStarter !== null
+    ? 1 - state.lastStarter
+    : Math.floor(Math.random() * 2);
+  state.starter = starter;
+  state.lastStarter = starter;
+  state.turn = starter;
+  state.round = 1;
+  state.winner = null;
+  state.result = null;
+  state.draw = false;
+  state.counterChance = false;
+  state.counterPlayer = null;
+  state.pendingWinner = null;
+  const builtDecks = buildDecks(state.previousUsedQuestions);
+  state.decks = builtDecks.decks;
+  state.reserve = builtDecks.reserve;
+  state.usedQuestions = [[], []];
+  state.lastQuestionId = null;
+  state.current = null;
+  state.locked = true;
   const same = state.p1Char === state.p2Char;
   $("charStage1").innerHTML = CHARACTERS[state.p1Char].svg;
   $("charStage2").innerHTML = CHARACTERS[state.p2Char].svg;
@@ -1684,7 +1914,7 @@ function startMatch() {
   $("hpName2").innerHTML = '<span class="player-dot p2" aria-hidden="true"></span>2 號 · ' + CHARACTERS[state.p2Char].name;
   [0, 1].forEach(i => {
     const fighter = $("fighter" + (i + 1));
-    fighter.classList.remove("attacking", "defending", "dizzy", "healing", "ko-fallen", "streak-1", "streak-2", "special-aura");
+    fighter.classList.remove("attacking", "defending", "dizzy", "healing", "ko-fallen", "counter-chance", "streak-1", "streak-2", "special-aura");
     fighter.style.zIndex = "";
     fighter.querySelector(".fighter-motion").style.transform = "";
     $("charStage" + (i + 1)).classList.remove("hit-flash");
@@ -1696,6 +1926,54 @@ function startMatch() {
   updateHpBars();
   requestAnimationFrame(() => $("battleScreen").classList.remove("no-hp-transition"));
   updateStreakBadges();
+  revealStarter(state.fxToken, rematch);
+}
+
+function playerLabel(playerIdx) {
+  const player = state.players[playerIdx];
+  return (playerIdx === 0 ? "1 號" : "2 號") + " · " + CHARACTERS[player.charIdx].name;
+}
+
+async function revealStarter(token, rematch) {
+  const overlay = $("starterOverlay");
+  const same = state.p1Char === state.p2Char;
+  [0, 1].forEach(i => {
+    const player = state.players[i];
+    $("starterChar" + (i + 1)).innerHTML = CHARACTERS[player.charIdx].svg;
+    $("starterName" + (i + 1)).textContent = playerLabel(i) + "（" + CHARACTERS[player.charIdx].label + "）";
+    const card = $("starterPlayer" + (i + 1));
+    card.classList.remove("active", "chosen");
+    card.classList.toggle("tinted", same && i === 1);
+  });
+  const coin = $("starterCoin");
+  coin.textContent = "✦";
+  coin.classList.remove("flipping");
+  void coin.offsetWidth;
+  coin.classList.add("flipping");
+  $("starterStatus").textContent = rematch ? "再玩一次，先手輪換，正在抽籤確認…" : "正在抽籤…";
+  overlay.classList.remove("hidden");
+  state.locked = true;
+  Sfx.coin();
+
+  const totalMs = REDUCED_MOTION ? 260 : 1250;
+  const steps = REDUCED_MOTION ? 2 : 7;
+  for (let step = 0; step < steps; step++) {
+    const highlighted = step % 2;
+    [0, 1].forEach(i => $("starterPlayer" + (i + 1)).classList.toggle("active", i === highlighted));
+    await delay(Math.floor(totalMs / steps));
+    if (token !== state.fxToken) return;
+  }
+
+  [0, 1].forEach(i => {
+    $("starterPlayer" + (i + 1)).classList.toggle("active", i === state.starter);
+    $("starterPlayer" + (i + 1)).classList.toggle("chosen", i === state.starter);
+  });
+  coin.textContent = state.starter === 0 ? "1" : "2";
+  $("starterStatus").textContent = (rematch ? "今次輪到 " : "") + playerLabel(state.starter) + " 先開始！";
+  Sfx.correct();
+  await delay(REDUCED_MOTION ? 320 : 850);
+  if (token !== state.fxToken) return;
+  overlay.classList.add("hidden");
   nextTurn();
 }
 
@@ -1713,13 +1991,13 @@ function updateStreakBadges() {
     const fighter = $("fighter" + (i + 1));
     fighter.classList.toggle("streak-1", p.streak === 1);
     fighter.classList.toggle("streak-2", p.streak >= 2);
-    if (p.streak >= 2) { el.classList.remove("hidden"); el.textContent = "連勝 " + p.streak + "（再答啱 1 題出大招！）"; }
+    if (p.streak >= 2) { el.classList.remove("hidden"); el.textContent = "連續答對 " + p.streak + " 題（再答對 1 題可使出大招！）"; }
     else el.classList.add("hidden");
   });
 }
 function updateStats() {
   state.players.forEach((p, i) => {
-    $("stats" + (i + 1)).textContent = "答啱 " + p.correct + " 題 · 連勝 " + p.streak + " 題";
+    $("stats" + (i + 1)).textContent = "答對 " + p.correct + " 題 · 連續答對 " + p.streak + " 題";
   });
 }
 
@@ -1729,9 +2007,13 @@ function nextTurn() {
   state.locked = false;
   const me = state.players[state.turn], foe = state.players[1 - state.turn];
   const turnText = $("turnText");
-  turnText.textContent = "輪到 " + (state.turn === 0 ? "1 號" : "2 號") + " · " + CHARACTERS[me.charIdx].name + " 作答";
-  turnText.className = "turn-text " + (state.turn === 0 ? "p1" : "p2");
-  $("roundInfo").textContent = "第 " + state.round + " 回合 · 題目由淺入深";
+  turnText.textContent = state.counterChance
+    ? "反擊機會！輪到 " + playerLabel(state.turn) + " 作答"
+    : "輪到 " + playerLabel(state.turn) + " 作答";
+  turnText.className = "turn-text " + (state.turn === 0 ? "p1" : "p2") + (state.counterChance ? " counter" : "");
+  $("roundInfo").textContent = state.counterChance
+    ? "最後反擊回合 · 擊倒對手才可扭轉賽果"
+    : "第 " + state.round + " 回合 · " + playerLabel(state.starter) + " 先開始 · 題目由淺入深";
   // panels
   [0, 1].forEach(i => {
     const active = i === state.turn;
@@ -1802,15 +2084,32 @@ async function onAnswer(idx, btn) {
       onContact: (profile) => {
         updateHpBars(); updateStats(); updateStreakBadges();
         Sfx.hit(profile.kind);
-        showBanner(isSpecial ? "大招！-" + dmg : (state.attempts === 0 ? "CLEAN HIT! -" + dmg : "HIT! -" + dmg), isSpecial || isKilling);
+        showBanner(isSpecial ? "大招！-" + dmg : "命中！-" + dmg, isSpecial || isKilling);
       },
     });
     attackerFighter.classList.remove("special-aura");
     if (token !== state.fxToken) return;
     if (!isKilling) await delay(result.profile.afterMs);
     if (token !== state.fxToken) return;
-    if (foe.hp <= 0) endMatch(me, token);
-    else { state.turn = 1 - state.turn; state.round++; nextTurn(); }
+    if (foe.hp <= 0) {
+      if (state.counterChance) resolveCounterKnockout(me, foe, token);
+      else if (state.turn === state.starter) beginCounterChance(me, foe, token);
+      else endMatch({
+        winnerIdx: state.turn,
+        draw: false,
+        reason: playerLabel(state.turn) + " 在雙方回合數相同的情況下擊倒對手，因此勝出。",
+      }, token);
+    } else if (state.counterChance) {
+      showBanner("反擊未成功！", true);
+      await delay(700);
+      if (token !== state.fxToken) return;
+      endMatch({
+        winnerIdx: state.starter,
+        draw: false,
+        reason: playerLabel(state.starter) + " 先擊倒對手；" + playerLabel(state.counterPlayer) +
+          " 獲得一次反擊機會，但未能擊倒對手，因此由 " + playerLabel(state.starter) + " 勝出。",
+      }, token);
+    } else { state.turn = 1 - state.turn; state.round++; nextTurn(); }
   } else {
     btn.classList.add("wrong-pick");
     btn.disabled = true;
@@ -1822,9 +2121,9 @@ async function onAnswer(idx, btn) {
     if (state.attempts === 0) {
       state.attempts = 1;
       const hintEl = $("hint" + panelNum);
-      hintEl.textContent = "提示：" + state.current.hint + " 再試一次！";
+      hintEl.textContent = "提示：" + state.current.hint + " 請再試一次。";
       hintEl.classList.remove("hidden");
-      showBanner("再試一次！", false);
+      showBanner("請再試一次！", false);
     } else {
       state.locked = true;
       buttons.forEach(b => { b.disabled = true; });
@@ -1837,41 +2136,113 @@ async function onAnswer(idx, btn) {
       spawnDamageNumber(fr.left + fr.width / 2, fr.top + 24, "+10", "heal", 600);
       spawnHealParticles(fr.left + fr.width / 2, fr.top + fr.height * .55);
       Sfx.heal();
-      showBanner("MISS！對手回血 +10", false);
+      showBanner("未命中！對手回復 10 點生命", false);
       setTimeout(() => {
         if (token !== state.fxToken) return;
         foeFighter.classList.remove("healing");
-        state.turn = 1 - state.turn; state.round++; nextTurn();
+        if (state.counterChance) {
+          endMatch({
+            winnerIdx: state.starter,
+            draw: false,
+            reason: playerLabel(state.starter) + " 先擊倒對手；" + playerLabel(state.counterPlayer) +
+              " 獲得一次反擊機會，但未能答對並擊倒對手，因此由 " + playerLabel(state.starter) + " 勝出。",
+          }, token);
+        } else {
+          state.turn = 1 - state.turn; state.round++; nextTurn();
+        }
       }, 1250);
     }
   }
 }
 
-function endMatch(winnerPlayer, token) {
-  const matchToken = typeof token === "number" ? token : state.fxToken;
-  state.winner = winnerPlayer;
+function beginCounterChance(starterPlayer, counterPlayer, token) {
+  state.counterChance = true;
+  state.counterPlayer = counterPlayer.idx;
+  state.pendingWinner = starterPlayer.idx;
   state.locked = true;
-  const loser = state.players[1 - winnerPlayer.idx];
-  const loserFighter = $("fighter" + (loser.idx + 1));
-  loserFighter.classList.add("ko-fallen");
+  const counterFighter = $("fighter" + (counterPlayer.idx + 1));
+  counterFighter.classList.remove("ko-fallen");
+  counterFighter.classList.add("counter-chance");
+  showBanner("反擊機會！", true);
+  Sfx.special();
+  const rect = counterFighter.querySelector(".char-stage").getBoundingClientRect();
+  spawnCelebration(rect.left + rect.width / 2, rect.top + rect.height * .42, 42, 1.2);
+  setTimeout(() => {
+    if (token !== state.fxToken) return;
+    state.turn = counterPlayer.idx;
+    state.round++;
+    nextTurn();
+  }, REDUCED_MOTION ? 450 : 1150);
+}
+
+function resolveCounterKnockout(counterPlayer, starterPlayer, token) {
+  const counterCorrect = counterPlayer.correct;
+  const starterCorrect = starterPlayer.correct;
+  if (counterCorrect === starterCorrect) {
+    endMatch({
+      winnerIdx: null,
+      draw: true,
+      reason: playerLabel(counterPlayer.idx) + " 在反擊回合成功擊倒對手；雙方答對題數相同，因此打成和局。",
+    }, token);
+    return;
+  }
+  const winnerIdx = counterCorrect > starterCorrect ? counterPlayer.idx : starterPlayer.idx;
+  endMatch({
+    winnerIdx,
+    draw: false,
+    reason: playerLabel(counterPlayer.idx) + " 在反擊回合成功擊倒對手；雙方各擊倒對方一次，因此按答對題數決定勝負，由 " +
+      playerLabel(winnerIdx) + " 勝出。",
+  }, token);
+}
+
+function endMatch(result, token) {
+  const matchToken = typeof token === "number" ? token : state.fxToken;
+  state.result = result;
+  state.draw = !!result.draw;
+  state.winner = result.draw ? null : state.players[result.winnerIdx];
+  state.locked = true;
+
+  const fallen = result.draw ? state.players : [state.players[1 - result.winnerIdx]];
+  fallen.forEach(player => $("fighter" + (player.idx + 1)).classList.add("ko-fallen"));
   Sfx.ko();
-  showBanner("KO!", true);
+  showBanner(result.draw ? "和局！" : "KO!", true);
   confettiRain();
   spawnConfettiCannon();
-  const lr = loserFighter.querySelector(".char-stage").getBoundingClientRect();
-  spawnFireworks(lr.left + lr.width / 2, lr.top + lr.height * .42, 4);
+  fallen.forEach(player => {
+    const rect = $("fighter" + (player.idx + 1)).querySelector(".char-stage").getBoundingClientRect();
+    spawnFireworks(rect.left + rect.width / 2, rect.top + rect.height * .42, result.draw ? 3 : 4);
+  });
+
   setTimeout(() => {
     if (matchToken !== state.fxToken) return;
-    loserFighter.classList.remove("ko-fallen");
-    const w = winnerPlayer;
+    state.players.forEach(player => {
+      const fighter = $("fighter" + (player.idx + 1));
+      fighter.classList.remove("ko-fallen", "counter-chance");
+    });
     const same = state.p1Char === state.p2Char;
-    $("winStage").innerHTML = CHARACTERS[w.charIdx].svg;
-    $("winStage").classList.toggle("tinted", same && w.idx === 1);
-    $("winWord").textContent = (w.idx === 0 ? "1 號" : "2 號") + " · " + CHARACTERS[w.charIdx].name + " 勝出！";
+    const winStage = $("winStage");
+    winStage.classList.toggle("draw", result.draw);
+    winStage.classList.remove("tinted");
+
+    if (result.draw) {
+      winStage.innerHTML = state.players.map(player =>
+        '<div class="draw-char' + (same && player.idx === 1 ? " tinted" : "") + '">' +
+        CHARACTERS[player.charIdx].svg + "</div>").join("");
+      $("koWord").textContent = "和局！";
+      $("winWord").textContent = "雙方打成和局！";
+    } else {
+      const winner = state.players[result.winnerIdx];
+      winStage.innerHTML = CHARACTERS[winner.charIdx].svg;
+      winStage.classList.toggle("tinted", same && winner.idx === 1);
+      $("koWord").textContent = "KO!";
+      $("winWord").textContent = playerLabel(winner.idx) + " 勝出！";
+    }
+
     $("winDetail").innerHTML =
-      '<div class="score">1 號 ' + CHARACTERS[state.players[0].charIdx].name + " 答啱 " + state.players[0].correct + " 題　·　" +
-      "2 號 " + CHARACTERS[state.players[1].charIdx].name + " 答啱 " + state.players[1].correct + " 題</div>" +
-      "<div>答啱題出招，答錯有提示再試一次，連續答啱 3 題出大招！</div>";
+      '<div class="score">' + playerLabel(0) + " 答對 " + state.players[0].correct + " 題　·　" +
+      playerLabel(1) + " 答對 " + state.players[1].correct + " 題</div>" +
+      "<div>" + result.reason + "</div>" +
+      "<div>本局由 " + playerLabel(state.starter) + " 先開始；再玩一次時會輪換先手，並優先更換題目。</div>";
     showScreen("victory");
     Sfx.victory();
     confettiRain();
@@ -2378,9 +2749,9 @@ function spawnConfettiCannon() {
 
 
 /* ================= 按鈕 ================= */
-$("againBtn").addEventListener("click", () => { Sfx.ensure(); Sfx.pop(); startMatch(); });
-$("homeBtn").addEventListener("click", () => { Sfx.ensure(); Sfx.click(); state.fxToken++; $("fxLayer").innerHTML = ""; showScreen("start"); });
-$("backBtn").addEventListener("click", () => { Sfx.ensure(); Sfx.click(); state.fxToken++; $("fxLayer").innerHTML = ""; showScreen("start"); });
+$("againBtn").addEventListener("click", () => { Sfx.ensure(); Sfx.pop(); startMatch({ rematch: true }); });
+$("homeBtn").addEventListener("click", () => { Sfx.ensure(); Sfx.click(); state.fxToken++; state.counterChance = false; $("starterOverlay").classList.add("hidden"); $("fxLayer").innerHTML = ""; showScreen("start"); });
+$("backBtn").addEventListener("click", () => { Sfx.ensure(); Sfx.click(); state.fxToken++; state.counterChance = false; $("starterOverlay").classList.add("hidden"); $("fxLayer").innerHTML = ""; showScreen("start"); });
 function syncAudioButtons() {
   document.querySelectorAll(".mute-label").forEach(el => { el.textContent = Sfx.muted ? "音效：關" : "音效：開"; });
   document.querySelectorAll(".mute-btn").forEach(btn => btn.setAttribute("aria-pressed", Sfx.muted ? "true" : "false"));
@@ -2407,14 +2778,23 @@ window.render_game_to_text = function () {
   return JSON.stringify({
     screen: state.screen,
     turn: state.screen === "battle" ? state.turn : null,
+    starter: state.starter,
+    lastStarter: state.lastStarter,
+    counterChance: state.counterChance,
+    counterPlayer: state.counterPlayer,
     round: state.round,
     players: state.players ? state.players.map(p => ({
       name: CHARACTERS[p.charIdx].name, hp: p.hp, maxHp: p.maxHp, correct: p.correct, streak: p.streak,
     })) : null,
-    question: state.current ? { tier: state.current.tier, q: state.current.q, opts: state.current.opts, ans: state.current.ans } : null,
+    question: state.current ? { id: state.current.id, tier: state.current.tier, q: state.current.q, opts: state.current.opts, ans: state.current.ans } : null,
     attempts: state.attempts,
     locked: state.locked,
     winner: state.winner ? state.winner.idx : null,
+    draw: state.draw,
+    result: state.result,
+    usedQuestions: state.usedQuestions.map(ids => ids.slice()),
+    previousUsedQuestions: state.previousUsedQuestions.map(ids => ids.slice()),
+    decks: state.decks.map(ids => ids.slice()),
     audio: { muted: Sfx.muted, musicOn: Sfx.musicOn },
     hitFx: window.__hitFx && window.__hitFx.last ? {
       kind: window.__hitFx.last.kind,
@@ -2435,7 +2815,7 @@ window.advanceTime = function (ms) {
   // DOM/CSS 動畫為主的遊戲：此接口僅供測試框架呼叫，不改變邏輯。
   return state.screen;
 };
-window.__game = { state, CHARACTERS, QUESTIONS, Sfx };
+window.__game = { state, CHARACTERS, QUESTIONS, Sfx, startMatch, buildDecks, drawQuestion };
 
 createAmbientSparkles();
 renderCharPick();
